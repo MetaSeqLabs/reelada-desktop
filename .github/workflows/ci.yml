@@ -1,0 +1,37 @@
+name: Community CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  hygiene:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Check workflow
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.11 .github/workflows/ci.yml
+      - name: Scan checked-out files without printing secrets
+        run: go run github.com/zricethezav/gitleaks/v8@v8.24.3 dir --redact --no-banner .
+  regression:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Prepare media tests
+        run: |
+          swift --version
+          brew install ffmpeg yt-dlp
+          command -v ffmpeg
+          command -v ffprobe
+          command -v yt-dlp
+      - run: ./script/check-boundary.sh
+      - run: swift test --parallel --num-workers 4
+      - run: ./script/build_and_run.sh --release
+      - run: codesign --verify --strict dist/ReeladaCommunity.app
