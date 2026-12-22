@@ -14,7 +14,9 @@ jobs:
         with:
           persist-credentials: false
       - name: Check workflow
-        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.11 .github/workflows/ci.yml
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.11 .github/workflows/*.yml
+      - name: Test dependency policy
+        run: python3 -B -m unittest discover -s .github
       - name: Scan checked-out files without printing secrets
         run: go run github.com/zricethezav/gitleaks/v8@v8.24.3 dir --redact --no-banner .
   regression:
